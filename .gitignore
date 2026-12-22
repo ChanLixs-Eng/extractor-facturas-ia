@@ -1,0 +1,11 @@
+# Excel que genera el extractor al usarlo (el de muestra, salida_de_ejemplo.xlsx, sí se incluye)
+facturas_extraidas.xlsx
+*.xlsx
+!salida_de_ejemplo.xlsx
+
+# Credenciales
+.env
+
+# Python
+__pycache__/
+*.pyc
