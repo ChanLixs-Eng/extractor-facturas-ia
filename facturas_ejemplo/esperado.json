@@ -1,0 +1,212 @@
+{
+  "aviso": "Datos ficticios para la demostración. Ninguna empresa, persona, NIT ni factura de este archivo es real. Con estos datos se dibujan los documentos de ejemplo (generar_ejemplos.py) y contra ellos se comparan las pruebas (pruebas.py). Un campo vacío significa que el documento no muestra ese dato.",
+  "documentos": [
+    {
+      "archivo": "factura_ferreteria_001245.pdf",
+      "plantilla": "clasica",
+      "datos": {
+        "tipo_documento": "factura",
+        "emisor_nombre": "Ferretería El Tornillo Feliz S.R.L.",
+        "emisor_nit": "1029384756",
+        "numero": "1245",
+        "codigo_autorizacion": "4A7F29C1E8B3D56021F4A9C7E3B8D1F6",
+        "fecha_emision": "2026-03-14",
+        "cliente_nombre": "Constructora Andina Ltda.",
+        "cliente_documento": "2048576013",
+        "moneda": "BOB",
+        "items": [
+          {"descripcion": "Cemento Portland IP-30 bolsa 50 kg", "cantidad": "12", "precio_unitario": "58.00", "descuento": "0.00", "subtotal": "696.00"},
+          {"descripcion": "Fierro corrugado 12 mm x 12 m", "cantidad": "40", "precio_unitario": "86.50", "descuento": "173.00", "subtotal": "3287.00"},
+          {"descripcion": "Pintura látex blanco 18 L", "cantidad": "6", "precio_unitario": "245.00", "descuento": "0.00", "subtotal": "1470.00"},
+          {"descripcion": "Tubo PVC 4 pulgadas x 6 m", "cantidad": "25", "precio_unitario": "64.80", "descuento": "0.00", "subtotal": "1620.00"},
+          {"descripcion": "Carretilla reforzada 90 L", "cantidad": "3", "precio_unitario": "389.90", "descuento": "0.00", "subtotal": "1169.70"}
+        ],
+        "subtotal": "8242.70",
+        "descuento": "0.00",
+        "total": "8242.70"
+      },
+      "estado_esperado": "ok",
+      "presentacion": {
+        "direccion": ["Av. Blanco Galindo Km 4,5", "Cochabamba, Bolivia", "Tel. (4) 555-0142"],
+        "codigos": ["FER-0101", "FER-0220", "FER-0312", "FER-0418", "FER-0533"],
+        "literal": "Ocho mil doscientos cuarenta y dos 70/100 Bolivianos"
+      }
+    },
+    {
+      "archivo": "factura_ferreteria_001251.pdf",
+      "plantilla": "clasica",
+      "datos": {
+        "tipo_documento": "factura",
+        "emisor_nombre": "Ferretería El Tornillo Feliz S.R.L.",
+        "emisor_nit": "1029384756",
+        "numero": "1251",
+        "codigo_autorizacion": "9C2E71B4A6D8F03517E2B9C4A1D6F8E3",
+        "fecha_emision": "2026-03-21",
+        "cliente_nombre": "Juan Carlos Mamani Quispe",
+        "cliente_documento": "6543210",
+        "moneda": "BOB",
+        "items": [
+          {"descripcion": "Taladro percutor 750 W", "cantidad": "2", "precio_unitario": "520.00", "descuento": "0.00", "subtotal": "1040.00"},
+          {"descripcion": "Disco de corte 4 1/2 pulgadas", "cantidad": "10", "precio_unitario": "9.50", "descuento": "0.00", "subtotal": "95.00"},
+          {"descripcion": "Caja de herramientas 19 pulgadas", "cantidad": "1", "precio_unitario": "135.00", "descuento": "13.50", "subtotal": "121.50"}
+        ],
+        "subtotal": "1256.50",
+        "descuento": "0.00",
+        "total": "1256.50"
+      },
+      "estado_esperado": "ok",
+      "presentacion": {
+        "direccion": ["Av. Blanco Galindo Km 4,5", "Cochabamba, Bolivia", "Tel. (4) 555-0142"],
+        "codigos": ["FER-0607", "FER-0711", "FER-0802"],
+        "literal": "Un mil doscientos cincuenta y seis 50/100 Bolivianos"
+      }
+    },
+    {
+      "archivo": "factura_servicios_000087.pdf",
+      "plantilla": "servicios",
+      "datos": {
+        "tipo_documento": "factura",
+        "emisor_nombre": "Estudio Contable Illimani & Asociados",
+        "emisor_nit": "3157924680",
+        "numero": "87",
+        "codigo_autorizacion": "",
+        "fecha_emision": "2026-04-05",
+        "cliente_nombre": "Textiles del Valle S.A.",
+        "cliente_documento": "1765432019",
+        "moneda": "BOB",
+        "items": [
+          {"descripcion": "Servicio de contabilidad mensual, marzo de 2026", "cantidad": "1", "precio_unitario": "1850.00", "descuento": "", "subtotal": "1850.00"},
+          {"descripcion": "Elaboración de planillas de sueldos", "cantidad": "3", "precio_unitario": "250.00", "descuento": "", "subtotal": "750.00"},
+          {"descripcion": "Asesoría tributaria por hora", "cantidad": "2", "precio_unitario": "320.00", "descuento": "", "subtotal": "640.00"}
+        ],
+        "subtotal": "3240.00",
+        "descuento": "240.00",
+        "total": "3000.00"
+      },
+      "estado_esperado": "ok",
+      "presentacion": {
+        "direccion": ["Calle Los Pinos 218, Zona Sur", "La Paz, Bolivia"],
+        "literal": "Tres mil 00/100 Bolivianos"
+      }
+    },
+    {
+      "archivo": "factura_restaurante_003310.pdf",
+      "plantilla": "ticket",
+      "datos": {
+        "tipo_documento": "factura",
+        "emisor_nombre": "Restaurante La Llajta Sabrosa",
+        "emisor_nit": "4268135790",
+        "numero": "3310",
+        "codigo_autorizacion": "",
+        "fecha_emision": "2026-05-02",
+        "cliente_nombre": "PÉREZ",
+        "cliente_documento": "4567890",
+        "moneda": "BOB",
+        "items": [
+          {"descripcion": "Pique macho", "cantidad": "2", "precio_unitario": "65.00", "descuento": "", "subtotal": "130.00"},
+          {"descripcion": "Silpancho", "cantidad": "1", "precio_unitario": "38.00", "descuento": "", "subtotal": "38.00"},
+          {"descripcion": "Refresco de mocochinchi", "cantidad": "3", "precio_unitario": "8.00", "descuento": "", "subtotal": "24.00"},
+          {"descripcion": "Jarra de limonada", "cantidad": "1", "precio_unitario": "22.00", "descuento": "", "subtotal": "22.00"}
+        ],
+        "subtotal": "",
+        "descuento": "",
+        "total": "214.00"
+      },
+      "estado_esperado": "ok",
+      "presentacion": {
+        "direccion": ["Calle España 310", "Cochabamba, Bolivia"],
+        "hora": "13:45",
+        "literal": "Doscientos catorce 00/100 Bolivianos"
+      }
+    },
+    {
+      "archivo": "recibo_alquiler_0042.pdf",
+      "plantilla": "recibo",
+      "datos": {
+        "tipo_documento": "recibo",
+        "emisor_nombre": "Inmobiliaria Tunari S.R.L.",
+        "emisor_nit": "5379246801",
+        "numero": "42",
+        "codigo_autorizacion": "",
+        "fecha_emision": "2026-06-01",
+        "cliente_nombre": "María Fernanda Rojas Vargas",
+        "cliente_documento": "5123456",
+        "moneda": "BOB",
+        "items": [
+          {"descripcion": "Alquiler de oficina 3B, edificio Los Álamos, junio de 2026", "cantidad": "", "precio_unitario": "", "descuento": "", "subtotal": "2400.00"}
+        ],
+        "subtotal": "",
+        "descuento": "",
+        "total": "2400.00"
+      },
+      "estado_esperado": "ok",
+      "presentacion": {
+        "direccion": ["Av. América E-0455", "Cochabamba, Bolivia"],
+        "ciudad": "Cochabamba",
+        "literal": "Dos mil cuatrocientos 00/100 Bolivianos"
+      }
+    },
+    {
+      "archivo": "factura_imprenta_000912.pdf",
+      "plantilla": "servicios",
+      "datos": {
+        "tipo_documento": "factura",
+        "emisor_nombre": "Imprenta Gráfica Kantuta",
+        "emisor_nit": "6480357912",
+        "numero": "912",
+        "codigo_autorizacion": "",
+        "fecha_emision": "2026-07-18",
+        "cliente_nombre": "Colegio San Rafael",
+        "cliente_documento": "1998877665",
+        "moneda": "BOB",
+        "items": [
+          {"descripcion": "Trípticos a todo color en papel couché", "cantidad": "500", "precio_unitario": "1.80", "descuento": "", "subtotal": "900.00"},
+          {"descripcion": "Tarjetas de presentación", "cantidad": "200", "precio_unitario": "0.95", "descuento": "", "subtotal": "190.00"},
+          {"descripcion": "Banner roll-up 80 x 200 cm", "cantidad": "4", "precio_unitario": "310.00", "descuento": "", "subtotal": "1240.00"}
+        ],
+        "subtotal": "2330.00",
+        "descuento": "0.00",
+        "total": "2430.00"
+      },
+      "estado_esperado": "revisar",
+      "nota": "A propósito el total impreso (2.430,00) no coincide con el subtotal menos el descuento (2.330,00): sirve para mostrar que la validación lo detecta.",
+      "presentacion": {
+        "direccion": ["Av. Cañoto 742", "Santa Cruz de la Sierra, Bolivia"],
+        "literal": "Dos mil cuatrocientos treinta 00/100 Bolivianos"
+      }
+    },
+    {
+      "archivo": "factura_ferreteria_001245_copia.pdf",
+      "copia_de": "factura_ferreteria_001245.pdf",
+      "estado_esperado": "revisar",
+      "nota": "Es la misma factura 1245 guardada dos veces: sirve para mostrar el aviso de posible duplicado."
+    },
+    {
+      "archivo": "recibo_taller_foto.jpg",
+      "plantilla": "foto",
+      "solo_ia": true,
+      "datos": {
+        "tipo_documento": "recibo",
+        "emisor_nombre": "Taller Mecánico Don Lucho",
+        "emisor_nit": "",
+        "numero": "198",
+        "codigo_autorizacion": "",
+        "fecha_emision": "2026-08-09",
+        "cliente_nombre": "Rosa Elena Condori",
+        "cliente_documento": "",
+        "moneda": "BOB",
+        "items": [
+          {"descripcion": "Cambio de aceite y filtro", "cantidad": "1", "precio_unitario": "", "descuento": "", "subtotal": "280.00"},
+          {"descripcion": "Alineado y balanceado", "cantidad": "1", "precio_unitario": "", "descuento": "", "subtotal": "150.00"}
+        ],
+        "subtotal": "",
+        "descuento": "",
+        "total": "430.00"
+      },
+      "nota": "Es una imagen, no un PDF con texto: solo la lee el modo con IA.",
+      "presentacion": {
+        "direccion": ["Av. Petrolera Km 2", "Cochabamba"]
+      }
+    }
+  ]
+}
