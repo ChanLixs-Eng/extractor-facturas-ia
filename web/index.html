@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<!--
+  Copyright (c) 2026 Juan Luis Barrancos (GitHub: ChanLixs-Eng). Todos los derechos reservados.
+  Muestra de portafolio. Prohibido copiar, modificar o reutilizar sin autorización escrita del autor.
+  Ver el archivo LICENSE.
+-->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Juan Luis Barrancos">
+<title>Extractor de facturas con IA (demo)</title>
+<style>
+  :root {
+    color-scheme: light;
+    --plano: #f4f5f7; --superficie: #ffffff; --tinta: #191919; --tinta-2: #5f6368;
+    --borde: rgba(11, 11, 11, .10); --rejilla: #e7e7e7; --eje: #c2c2c2;
+    --marca: #14335c; --marca-suave: #e8eef7; --foco: #257de0;
+    --ok-fondo: #e3f4e8; --ok-tinta: #17603a;
+    --aviso-fondo: #fff1cc; --aviso-tinta: #6b4e00;
+    --error-fondo: #fde2e1; --error-tinta: #8a1c1c;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--plano); color: var(--tinta);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14.5px; line-height: 1.4;
+    display: flex; flex-direction: column;
+  }
+  button { font: inherit; }
+  button:focus-visible, a:focus-visible, .zona:focus-within { outline: 3px solid rgba(37, 125, 224, .45); outline-offset: 2px; }
+
+  /* ---------- barra superior ---------- */
+  .barra { background: var(--marca); color: #fff; padding: 12px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .barra .logo {
+    width: 38px; height: 38px; border-radius: 10px; background: #fff; color: var(--marca);
+    display: grid; place-items: center; font-weight: 700; font-size: 18px; flex: 0 0 auto;
+  }
+  .barra h1 { margin: 0; font-size: 16.5px; font-weight: 600; line-height: 1.2; }
+  .barra .sub { font-size: 12.5px; opacity: .85; }
+  .barra .modo { margin-left: auto; font-size: 12.5px; background: rgba(255, 255, 255, .14); border-radius: 999px; padding: 5px 12px; }
+
+  /* ---------- estructura ---------- */
+  main { flex: 1; min-height: 0; display: flex; gap: 16px; padding: 16px 20px 10px; }
+  .lateral, .panel { background: var(--superficie); border: 1px solid var(--borde); border-radius: 14px; min-height: 0; }
+  .lateral { flex: 0 0 340px; display: flex; flex-direction: column; overflow: hidden; }
+  .panel { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* ---------- carga de archivos ---------- */
+  .zona {
+    margin: 14px 14px 10px; border: 2px dashed var(--eje); border-radius: 12px; padding: 18px 14px; text-align: center;
+    color: var(--tinta-2); cursor: pointer; transition: background .15s, border-color .15s; position: relative;
+  }
+  .zona strong { display: block; color: var(--tinta); font-size: 15px; margin-bottom: 2px; }
+  .zona.encima { background: var(--marca-suave); border-color: var(--marca); }
+  .zona input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+  .acciones { display: flex; gap: 8px; padding: 0 14px 12px; }
+  .boton {
+    border: 1px solid var(--marca); background: var(--marca); color: #fff; border-radius: 10px; padding: 8px 12px;
+    font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .boton.secundario { background: #fff; color: var(--marca); font-weight: 500; }
+  .boton.secundario:hover { background: var(--marca-suave); }
+  .boton:disabled, .boton[aria-disabled="true"] { opacity: .45; cursor: default; pointer-events: none; }
+  .acciones .boton { flex: 1; justify-content: center; }
+
+  /* ---------- lista de documentos ---------- */
+  .lista { flex: 1; overflow-y: auto; border-top: 1px solid var(--borde); padding: 6px; }
+  .lista:empty::after { content: "Todavía no hay documentos."; display: block; padding: 18px; text-align: center; color: var(--tinta-2); }
+  .doc {
+    display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; width: 100%; text-align: left; background: none;
+    border: 1px solid transparent; border-radius: 10px; padding: 9px 10px; cursor: pointer; color: inherit;
+  }
+  .doc:hover { background: var(--plano); }
+  .doc.activo { background: var(--marca-suave); border-color: var(--marca); }
+  .doc .marca { grid-row: span 2; align-self: start; margin-top: 1px; }
+  .doc .nombre { font-weight: 600; font-size: 13px; overflow-wrap: anywhere; }
+  .doc .linea { color: var(--tinta-2); font-size: 12.5px; overflow-wrap: anywhere; }
+  .punto {
+    width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700;
+  }
+  .punto.ok { background: var(--ok-fondo); color: var(--ok-tinta); }
+  .punto.revisar { background: var(--aviso-tinta); color: #fff; }
+  .punto.error { background: var(--error-tinta); color: #fff; }
+  .punto.leyendo { background: var(--plano); }
+  .sello {
+    display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 3px 9px; font-size: 12px;
+    font-weight: 600; white-space: nowrap;
+  }
+  .sello.ok { background: var(--ok-fondo); color: var(--ok-tinta); }
+  .sello.revisar { background: var(--aviso-fondo); color: var(--aviso-tinta); }
+  .sello.error { background: var(--error-fondo); color: var(--error-tinta); }
+  .sello.leyendo { background: var(--plano); color: var(--tinta-2); }
+  .giro { width: 11px; height: 11px; border: 2px solid var(--eje); border-top-color: var(--marca); border-radius: 50%; animation: giro .8s linear infinite; }
+  @keyframes giro { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .giro { animation: none; } }
+
+  /* ---------- resumen ---------- */
+  .resumen { display: flex; align-items: center; gap: 10px 18px; padding: 12px 16px; border-bottom: 1px solid var(--borde); flex-wrap: wrap; }
+  .conteo { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .conteo b { font-size: 15px; margin-right: 4px; }
+  .dato .rotulo { color: var(--tinta-2); font-size: 12px; }
+  .dato .valor { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.2; }
+  .resumen .boton { margin-left: auto; }
+
+  /* ---------- detalle ---------- */
+  .detalle { flex: 1; min-height: 0; display: flex; }
+  .original { flex: 0 0 42%; min-width: 0; background: #e9ebee; border-right: 1px solid var(--borde); display: flex; flex-direction: column; }
+  .original .titulo, .datos h2 { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--tinta-2); }
+  .original .titulo { padding: 10px 14px 6px; display: flex; justify-content: space-between; gap: 10px; }
+  .original .titulo a { color: var(--marca); text-transform: none; letter-spacing: 0; font-weight: 500; }
+  .original .hoja { flex: 1; min-height: 0; padding: 0 14px 14px; display: flex; overflow: auto; }
+  .original iframe { flex: 1; width: 100%; height: 100%; border: 1px solid var(--borde); border-radius: 8px; background: #fff; }
+  .original img { width: 100%; height: auto; align-self: flex-start; border: 1px solid var(--borde); border-radius: 8px; background: #fff; }
+  .datos { flex: 1; min-width: 0; overflow-y: auto; overflow-x: hidden; padding: 14px 18px 18px; }
+  .datos h2 { margin: 18px 0 8px; }
+  .datos h2:first-child { margin-top: 0; }
+  .cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+  .cabecera h3 { margin: 0; font-size: 19px; line-height: 1.25; overflow-wrap: anywhere; }
+  .cabecera .de { color: var(--tinta-2); margin-top: 2px; overflow-wrap: anywhere; }
+  .campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 16px; margin: 0; }
+  .campos dt { color: var(--tinta-2); font-size: 12px; }
+  .campos dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+  .campos dd.vacio, td.vacio { color: var(--tinta-2); font-weight: 400; }
+  .tabla-caja { overflow-x: auto; border: 1px solid var(--borde); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { padding: 7px 10px; border-bottom: 1px solid var(--rejilla); text-align: left; vertical-align: top; }
+  th { color: var(--tinta-2); font-weight: 600; font-size: 12.5px; background: #fafbfc; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tbody tr:last-child td { border-bottom: none; }
+  tfoot td { border-top: 1px solid var(--eje); border-bottom: none; padding: 5px 10px; }
+  tfoot tr.total td { font-weight: 700; font-size: 15px; }
+  .cuentas { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .cuentas li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; border-radius: 10px; padding: 8px 10px; background: var(--plano); }
+  .cuentas li.mal { background: var(--aviso-fondo); color: var(--aviso-tinta); }
+  .cuentas .icono { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--ok-fondo); color: var(--ok-tinta); }
+  .cuentas li.mal .icono { background: var(--aviso-tinta); color: #fff; }
+  .cuentas b { display: block; font-weight: 600; }
+  .mensaje { border-radius: 10px; padding: 12px 14px; background: var(--error-fondo); color: var(--error-tinta); }
+  .vacio-total { margin: auto; max-width: 560px; padding: 30px 24px; text-align: center; color: var(--tinta-2); }
+  .vacio-total h2 { color: var(--tinta); font-size: 19px; margin: 0 0 8px; }
+  .vacio-total .principio { margin-top: 18px; text-align: left; background: var(--marca-suave); border-radius: 12px; padding: 14px 16px; color: var(--tinta); }
+
+  /* ---------- firma ---------- */
+  .firma { padding: 0 20px 12px; color: var(--tinta-2); font-size: 12px; text-align: center; }
+  .firma b { color: var(--tinta); font-weight: 600; }
+  .firma a { color: var(--marca); text-decoration: none; }
+  @media (max-width: 1000px) {
+    html, body { height: auto; }
+    main { flex-direction: column; padding: 10px 10px 8px; }
+    .lateral { flex: none; max-height: 60vh; }
+    .detalle { flex-direction: column; }
+    .original { border-right: none; border-bottom: 1px solid var(--borde); min-height: 420px; }
+    .barra .modo { margin-left: 0; }
+    .resumen .boton { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<header class="barra">
+  <div class="logo" aria-hidden="true">F</div>
+  <div>
+    <h1>Extractor de facturas con IA</h1>
+    <div class="sub">De PDF o foto a Excel, con las cuentas revisadas · demostración con datos ficticios</div>
+  </div>
+  <div class="modo" id="modo">Cargando…</div>
+</header>
+
+<main>
+  <section class="lateral" aria-label="Documentos">
+    <label class="zona" id="zona">
+      <strong>Arrastra aquí facturas o recibos</strong>
+      <span id="formatos">PDF, JPG, PNG o WEBP</span>
+      <input type="file" id="archivos" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
+    </label>
+    <div class="acciones">
+      <button class="boton secundario" id="probar" type="button">Probar con ejemplos</button>
+      <button class="boton secundario" id="vaciar" type="button" disabled>Vaciar lista</button>
+    </div>
+    <div class="lista" id="lista" role="list"></div>
+  </section>
+
+  <section class="panel" aria-label="Resultado">
+    <div class="resumen" id="resumen" hidden></div>
+    <div class="detalle" id="detalle">
+      <div class="vacio-total">
+        <h2>Sube una factura y mira sus datos al lado</h2>
+        <p>Cada documento se lee, se pasa a una tabla y se le vuelven a hacer las cuentas. Al final descargas todo en un Excel con una fila por factura y otra hoja con cada ítem.</p>
+        <div class="principio">
+          <b>Quien lee, solo copia.</b> El lector transcribe lo que está impreso. Las sumas y multiplicaciones las repite el programa con aritmética decimal exacta, y lo que no cuadra queda marcado para revisar en lugar de pasar en silencio.
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="firma">
+  Desarrollado por <b>Juan Luis Barrancos</b> ·
+  <a href="https://github.com/ChanLixs-Eng" target="_blank" rel="noopener">GitHub</a> ·
+  <a href="https://www.linkedin.com/in/juan-luis-barrancos-878686290" target="_blank" rel="noopener">LinkedIn</a>
+  · © 2026. Todos los derechos reservados. Empresas, personas y NIT de los ejemplos son ficticios.
+</footer>
+
+<script>
+"use strict";
+const sesion = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()).slice(0, 60);
+const $ = id => document.getElementById(id);
+const ESTADOS = { ok: "Sin observaciones", revisar: "Revisar", error: "Sin leer", leyendo: "Leyendo…" };
+const TIPOS = { factura: "Factura", recibo: "Recibo", otro: "Otro documento" };
+
+let resultados = [];      // lo que devuelve el servidor, en orden
+let vistas = [];          // por cada resultado: { url, esPdf } del documento original
+let pendientes = [];      // archivos en cola o leyéndose: { nombre }
+let elegido = -1;
+let ocupado = false;
+let ejemplos = [];
+
+// Todo texto que viene de un documento se inserta con textContent, nunca como HTML.
+function crear(etiqueta, clase, texto) {
+  const e = document.createElement(etiqueta);
+  if (clase) e.className = clase;
+  if (texto !== undefined && texto !== null) e.textContent = texto;
+  return e;
+}
+
+// "8242.70" -> "8.242,70". Se trabaja con el texto: en el navegador tampoco se usan decimales binarios.
+function importe(texto) {
+  if (!texto) return "";
+  const negativo = texto.startsWith("-");
+  let [entero, decimales = ""] = texto.replace("-", "").split(".");
+  decimales = (decimales + "00").slice(0, Math.max(2, decimales.length));
+  entero = entero.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return (negativo ? "-" : "") + entero + "," + decimales;
+}
+function cantidad(texto) { return texto ? texto.replace(".", ",") : ""; }
+function fecha(iso) { return iso ? iso.split("-").reverse().join("/") : ""; }
+
+const SIGNOS = { ok: "✓", revisar: "!", error: "×" };
+
+function sello(estado, texto) {
+  const s = crear("span", "sello " + estado);
+  if (estado === "leyendo") s.append(crear("span", "giro"));
+  else s.append(crear("span", null, SIGNOS[estado]));
+  s.append(crear("span", null, texto || ESTADOS[estado]));
+  return s;
+}
+
+// Marca redonda de la lista: el signo distingue el estado además del color.
+function punto(estado) {
+  const p = crear("span", "punto " + estado);
+  if (estado === "leyendo") p.append(crear("span", "giro"));
+  else p.textContent = SIGNOS[estado];
+  p.setAttribute("role", "img");
+  p.setAttribute("aria-label", ESTADOS[estado]);
+  p.title = ESTADOS[estado];
+  return p;
+}
+
+function tareasDeEjemplos() {
+  return ejemplos.map(e => ({
+    nombre: e.archivo,
+    vista: e.vista
+      ? { url: "/ejemplos/vistas/" + encodeURIComponent(e.archivo) + ".png", esPdf: false, original: "/ejemplos/" + encodeURIComponent(e.archivo) }
+      : { url: "/ejemplos/" + encodeURIComponent(e.archivo), esPdf: /\.pdf$/i.test(e.archivo) },
+    cuerpo: async () => ({ sesion, ejemplo: e.archivo }),
+  }));
+}
+
+async function pedir(ruta, cuerpo) {
+  const respuesta = await fetch(ruta, cuerpo === undefined ? undefined : {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+  const datos = await respuesta.json().catch(() => ({ ok: false, error: "Respuesta inesperada del servidor." }));
+  if (!respuesta.ok && !datos.error) datos.error = "Error " + respuesta.status;
+  return datos;
+}
+
+function aBase64(archivo) {
+  return new Promise((resolver, rechazar) => {
+    const lector = new FileReader();
+    lector.onload = () => resolver(String(lector.result).split(",")[1] || "");
+    lector.onerror = () => rechazar(lector.error);
+    lector.readAsDataURL(archivo);
+  });
+}
+
+// ---------- cola de lectura: un documento a la vez, para ver el avance ----------
+async function leerTodo(tareas) {
+  if (ocupado) return;
+  ocupado = true;
+  pendientes = tareas.map(t => ({ nombre: t.nombre }));
+  pintar();
+  for (const tarea of tareas) {
+    let datos;
+    try {
+      datos = await pedir("/api/leer", await tarea.cuerpo());
+    } catch (e) {
+      datos = { ok: false, error: "No hay conexión con el servidor del extractor." };
+    }
+    pendientes.shift();
+    if (datos.ok) {
+      resultados = datos.resultados;
+      vistas[datos.indice] = tarea.vista;
+      elegido = datos.indice;
+      pintarResumen(datos.resumen);
+    } else {
+      alert(tarea.nombre + ": " + (datos.error || "no se pudo leer."));
+    }
+    pintar();
+  }
+  ocupado = false;
+  pintar();
+}
+
+function leerArchivos(lista) {
+  const tareas = [...lista].map(archivo => ({
+    nombre: archivo.name,
+    vista: { url: URL.createObjectURL(archivo), esPdf: archivo.type === "application/pdf" || /\.pdf$/i.test(archivo.name) },
+    cuerpo: async () => ({ sesion, nombre: archivo.name, datos_b64: await aBase64(archivo) }),
+  }));
+  if (tareas.length) leerTodo(tareas);
+}
+
+function leerEjemplos() { leerTodo(tareasDeEjemplos()); }
+
+// ---------- dibujo ----------
+function pintar() {
+  const lista = $("lista");
+  lista.replaceChildren();
+  resultados.forEach((r, i) => {
+    const b = crear("button", "doc" + (i === elegido ? " activo" : ""));
+    b.type = "button";
+    b.setAttribute("role", "listitem");
+    const marca = crear("span", "marca");
+    marca.append(punto(r.estado));
+    const d = r.datos;
+    const linea = d ? [d.emisor_nombre, d.total ? (d.moneda === "BOB" ? "Bs " : d.moneda + " ") + importe(d.total) : ""].filter(Boolean).join(" · ")
+                    : r.error;
+    b.append(marca, crear("span", "nombre", r.archivo), crear("span", "linea", linea));
+    b.addEventListener("click", () => { elegido = i; pintar(); });
+    lista.append(b);
+  });
+  pendientes.forEach((p, i) => {
+    const b = crear("div", "doc");
+    const marca = crear("span", "marca");
+    marca.append(i === 0 ? punto("leyendo") : crear("span", "punto leyendo"));
+    b.append(marca, crear("span", "nombre", p.nombre), crear("span", "linea", i === 0 ? "Leyendo…" : "En cola"));
+    lista.append(b);
+  });
+  $("vaciar").disabled = ocupado || !resultados.length;
+  $("probar").disabled = ocupado || !ejemplos.length;
+  $("archivos").disabled = ocupado;
+  pintarDetalle();
+}
+
+function pintarResumen(resumen) {
+  const caja = $("resumen");
+  caja.hidden = false;
+  caja.replaceChildren();
+  const dato = (rotulo, valor) => {
+    const d = crear("div", "dato");
+    d.append(crear("div", "rotulo", rotulo), crear("div", "valor", valor));
+    return d;
+  };
+  const conteo = crear("div", "conteo");
+  conteo.append(crear("b", null, resumen.documentos + (resumen.documentos === 1 ? " documento" : " documentos")));
+  conteo.append(sello("ok", resumen.ok + " sin observaciones"));
+  if (resumen.revisar) conteo.append(sello("revisar", resumen.revisar + " por revisar"));
+  if (resumen.error) conteo.append(sello("error", resumen.error + " sin leer"));
+  caja.append(conteo);
+  for (const t of resumen.totales) {
+    const moneda = t.moneda === "BOB" ? "Bs" : t.moneda;
+    caja.append(dato("Total " + moneda + " sin observaciones", importe(t.total_ok)));
+    if (t.total_revisar !== "0.00") caja.append(dato("Total " + moneda + " por revisar", importe(t.total_revisar)));
+  }
+  const excel = crear("a", "boton", "Descargar Excel");
+  excel.href = "/api/excel?sesion=" + encodeURIComponent(sesion);
+  excel.setAttribute("download", "facturas_extraidas.xlsx");
+  caja.append(excel);
+}
+
+function campo(lista, rotulo, valor) {
+  const par = crear("div");  // cada rótulo va junto a su valor en la misma casilla de la rejilla
+  par.append(crear("dt", null, rotulo), crear("dd", valor ? null : "vacio", valor || "no figura"));
+  lista.append(par);
+}
+
+function pintarDetalle() {
+  const r = resultados[elegido];
+  if (!r) return;
+  const detalle = $("detalle");
+  detalle.replaceChildren();
+
+  // Documento original
+  const original = crear("div", "original");
+  const rotulo = crear("div", "titulo");
+  rotulo.append(crear("span", null, "Documento original"));
+  const hoja = crear("div", "hoja");
+  const vista = vistas[elegido];
+  if (vista) {
+    const abrir = crear("a", null, "Abrir en otra pestaña");
+    abrir.href = vista.original || vista.url;
+    abrir.target = "_blank";
+    abrir.rel = "noopener";
+    rotulo.append(abrir);
+  }
+  original.append(rotulo);
+  if (vista) {
+    const marco = crear(vista.esPdf ? "iframe" : "img");
+    marco.src = vista.esPdf ? vista.url + "#toolbar=0&navpanes=0&view=FitH" : vista.url;
+    if (vista.esPdf) marco.title = "Documento original: " + r.archivo; else marco.alt = "Documento original: " + r.archivo;
+    hoja.append(marco);
+  }
+  original.append(hoja);
+
+  // Datos extraídos
+  const datos = crear("div", "datos");
+  const cabecera = crear("div", "cabecera");
+  const titulo = crear("div");
+  const d = r.datos;
+  titulo.append(crear("h3", null, d ? TIPOS[d.tipo_documento] + (d.numero ? " N° " + d.numero : "") : r.archivo));
+  titulo.append(crear("div", "de", (d ? r.archivo + " · leído con " : "leído con ") + r.lector));
+  cabecera.append(titulo, sello(r.estado));
+  datos.append(cabecera);
+
+  if (!d) {
+    datos.append(crear("h2", null, "No se pudo leer"), crear("div", "mensaje", r.error));
+    detalle.append(original, datos);
+    return;
+  }
+
+  datos.append(crear("h2", null, "Datos del documento"));
+  const campos = crear("dl", "campos");
+  campo(campos, "Emisor", d.emisor_nombre);
+  campo(campos, "NIT del emisor", d.emisor_nit);
+  campo(campos, "Fecha de emisión", fecha(d.fecha_emision));
+  campo(campos, "Cliente", d.cliente_nombre);
+  campo(campos, "NIT / CI del cliente", d.cliente_documento);
+  campo(campos, "Moneda", d.moneda === "BOB" ? "Bolivianos (Bs)" : d.moneda);
+  campo(campos, "Código de autorización", d.codigo_autorizacion);
+  datos.append(campos);
+
+  datos.append(crear("h2", null, "Ítems (" + d.items.length + ")"));
+  const caja = crear("div", "tabla-caja");
+  const tabla = crear("table");
+  const cabeza = crear("tr");
+  [["#", ""], ["Descripción", ""], ["Cant.", "num"], ["P. unitario", "num"], ["Descuento", "num"], ["Subtotal", "num"]]
+    .forEach(([texto, clase]) => { const th = crear("th", clase, texto); th.scope = "col"; cabeza.append(th); });
+  const thead = crear("thead"); thead.append(cabeza);
+  const tbody = crear("tbody");
+  d.items.forEach((item, i) => {
+    const fila = crear("tr");
+    const celda = (valor, clase) => crear("td", (clase + (valor ? "" : " vacio")).trim(), valor || "—");
+    fila.append(crear("td", null, i + 1), crear("td", null, item.descripcion), celda(cantidad(item.cantidad), "num"),
+                celda(importe(item.precio_unitario), "num"), celda(importe(item.descuento), "num"), celda(importe(item.subtotal), "num"));
+    tbody.append(fila);
+  });
+  const tfoot = crear("tfoot");
+  [["Subtotal", d.subtotal, ""], ["Descuento", d.descuento, ""], ["Total", d.total, "total"]].forEach(([rotulo, valor, clase]) => {
+    if (!valor) return;
+    const fila = crear("tr", clase);
+    const izq = crear("td", "num", rotulo); izq.colSpan = 5;
+    fila.append(izq, crear("td", "num", importe(valor)));
+    tfoot.append(fila);
+  });
+  tabla.append(thead, tbody, tfoot);
+  caja.append(tabla);
+  datos.append(caja);
+
+  datos.append(crear("h2", null, "Cuentas revisadas por el programa"));
+  const cuentas = crear("ul", "cuentas");
+  r.comprobaciones.forEach(c => {
+    const li = crear("li", c.ok ? "" : "mal");
+    const texto = crear("div");
+    texto.append(crear("b", null, c.nombre), crear("span", null, c.detalle));
+    li.append(crear("span", "icono", c.ok ? "✓" : "!"), texto);
+    cuentas.append(li);
+  });
+  datos.append(cuentas);
+  detalle.append(original, datos);
+}
+
+// ---------- eventos ----------
+const zona = $("zona");
+["dragenter", "dragover"].forEach(tipo => zona.addEventListener(tipo, e => { e.preventDefault(); zona.classList.add("encima"); }));
+["dragleave", "drop"].forEach(tipo => zona.addEventListener(tipo, e => { e.preventDefault(); zona.classList.remove("encima"); }));
+zona.addEventListener("drop", e => leerArchivos(e.dataTransfer.files));
+$("archivos").addEventListener("change", e => { leerArchivos(e.target.files); e.target.value = ""; });
+$("probar").addEventListener("click", leerEjemplos);
+$("vaciar").addEventListener("click", async () => {
+  await pedir("/api/reiniciar", { sesion });
+  vistas.forEach(v => { if (v && v.url.startsWith("blob:")) URL.revokeObjectURL(v.url); });
+  location.search ? location.assign(location.pathname) : location.reload();
+});
+
+(async function iniciar() {
+  let estado;
+  try { estado = await pedir("/api/estado"); } catch (e) { $("modo").textContent = "Sin conexión con el servidor"; return; }
+  ejemplos = estado.ejemplos || [];
+  $("modo").textContent = estado.modo === "simulado" ? "Modo simulado: lector por reglas, sin IA" : "Lectura con " + estado.modo;
+  $("formatos").textContent = (estado.modo === "simulado" ? "PDF con texto (las fotos necesitan el modo con IA)" : "PDF, JPG, PNG o WEBP")
+    + " · hasta " + estado.limite_mb + " MB";
+  pintar();
+  // ?ejemplos=1 carga los documentos de muestra al abrir; &ver=N deja elegido el número N.
+  const consulta = new URLSearchParams(location.search);
+  if (consulta.has("ejemplos")) {
+    await leerTodo(tareasDeEjemplos());
+    const ver = parseInt(consulta.get("ver") || "", 10);
+    if (ver >= 1 && ver <= resultados.length) { elegido = ver - 1; pintar(); }
+  }
+})();
+</script>
+</body>
+</html>
